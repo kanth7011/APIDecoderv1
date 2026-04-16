@@ -1,0 +1,274 @@
+import { useState } from "react";
+
+const SAMPLE_XML = `<?xml version="1.0" encoding="UTF-8"?>
+<order id="ORD-9821" date="2026-04-16">
+  <customer>
+    <name>Jane Smith</name>
+    <email>jane@example.com</email>
+    <city>Austin</city>
+    <state>TX</state>
+  </customer>
+  <items>
+    <item sku="A100" qty="2">
+      <name>Wireless Keyboard</name>
+      <price>49.99</price>
+    </item>
+    <item sku="B220" qty="1">
+      <name>USB-C Hub</name>
+      <price>34.99</price>
+    </item>
+  </items>
+  <total currency="USD">134.97</total>
+  <status>processing</status>
+</order>`;
+
+function FormattedOutput({ data }) {
+  if (!data) return null;
+
+  const { header, meta, shipTo, billTo, lineItems, totals, notes } = data;
+
+  const Cell = ({ label, value }) => (
+    <div style={{ display: "flex", justifyContent: "space-between", padding: "7px 0", borderBottom: "1px solid #f0f0f0" }}>
+      <span style={{ color: "#555", fontSize: 13.5 }}>{label}</span>
+      <span style={{ color: "#111", fontSize: 13.5, fontWeight: 500, textAlign: "right", maxWidth: "60%" }}>{value}</span>
+    </div>
+  );
+
+  const AddressBox = ({ title, lines }) => (
+    <div style={{ flex: 1, background: "#fff", border: "1px solid #e5e5e5", borderRadius: 10, padding: 18 }}>
+      <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", color: "#888", textTransform: "uppercase", marginBottom: 10 }}>{title}</div>
+      {lines.map((l, i) => (
+        <div key={i} style={{ fontSize: 13.5, color: i === 0 ? "#111" : "#444", fontWeight: i === 0 ? 700 : 400, lineHeight: 1.7 }}>{l}</div>
+      ))}
+    </div>
+  );
+
+  return (
+    <div style={{ fontFamily: "system-ui, sans-serif", color: "#1a1a1a" }}>
+
+      {/* Header */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 6 }}>
+        <div>
+          <div style={{ fontSize: 22, fontWeight: 700 }}>{header?.title || "Document"}</div>
+          {header?.id && <div style={{ fontSize: 13, color: "#666", marginTop: 2 }}>{header.id}</div>}
+        </div>
+        {header?.status && (
+          <span style={{ background: "#e6f4ea", color: "#276749", fontSize: 12, fontWeight: 600, padding: "4px 12px", borderRadius: 20 }}>{header.status}</span>
+        )}
+      </div>
+
+      {/* Meta fields */}
+      {meta && meta.length > 0 && (
+        <div style={{ marginTop: 12, marginBottom: 20, borderTop: "1px solid #eee" }}>
+          {meta.map((m, i) => <Cell key={i} label={m.label} value={m.value} />)}
+        </div>
+      )}
+
+      {/* Ship To / Bill To */}
+      {(shipTo || billTo) && (
+        <div style={{ display: "flex", gap: 16, marginBottom: 20 }}>
+          {shipTo && <AddressBox title="Ship To" lines={shipTo} />}
+          {billTo && <AddressBox title="Bill To" lines={billTo} />}
+        </div>
+      )}
+
+      {/* Line Items */}
+      {lineItems && lineItems.length > 0 && (
+        <div style={{ marginBottom: 20 }}>
+          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", color: "#888", textTransform: "uppercase", marginBottom: 12 }}>Line Items</div>
+          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13.5 }}>
+            <thead>
+              <tr style={{ borderBottom: "1.5px solid #e5e5e5" }}>
+                <th style={{ textAlign: "left", padding: "6px 8px", color: "#888", fontWeight: 600, width: 30 }}>#</th>
+                <th style={{ textAlign: "left", padding: "6px 8px", color: "#888", fontWeight: 600 }}>Description</th>
+                <th style={{ textAlign: "right", padding: "6px 8px", color: "#888", fontWeight: 600 }}>Qty × Unit · Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {lineItems.map((item, i) => (
+                <tr key={i} style={{ borderBottom: "1px solid #f0f0f0" }}>
+                  <td style={{ padding: "10px 8px", color: "#888", verticalAlign: "top" }}>{i + 1}</td>
+                  <td style={{ padding: "10px 8px", verticalAlign: "top" }}>
+                    <div style={{ fontWeight: 500 }}>{item.name}</div>
+                    {item.sub && <div style={{ fontSize: 12, color: "#999", marginTop: 2 }}>{item.sub}</div>}
+                  </td>
+                  <td style={{ padding: "10px 8px", textAlign: "right", verticalAlign: "top" }}>
+                    {item.qty && item.unit && <div>{item.qty} × {item.unit}</div>}
+                    {item.total && <div style={{ color: "#555" }}>{item.total}</div>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Totals */}
+      {totals && totals.length > 0 && (
+        <div style={{ borderTop: "1px solid #e5e5e5", paddingTop: 8 }}>
+          {totals.map((t, i) => (
+            <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "5px 8px", fontSize: i === totals.length - 1 ? 15 : 13.5, fontWeight: i === totals.length - 1 ? 700 : 400, color: i === totals.length - 1 ? "#111" : "#555" }}>
+              <span>{t.label}</span><span>{t.value}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Notes / Other */}
+      {notes && notes.length > 0 && (
+        <div style={{ marginTop: 20, padding: 14, background: "#f9f9f9", borderRadius: 8, fontSize: 13, color: "#555", lineHeight: 1.7 }}>
+          {notes.map((n, i) => <div key={i}>{n}</div>)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function App() {
+  const [xml, setXml] = useState("");
+  const [output, setOutput] = useState(null);
+  const [rawOutput, setRawOutput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
+
+  const format = async () => {
+    if (!xml.trim()) { setError("Please paste some XML first."); return; }
+    setError(""); setOutput(null); setRawOutput(""); setLoading(true);
+    try {
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "claude-sonnet-4-20250514",
+          max_tokens: 1500,
+          system: `You are an XML interpreter. Analyze the XML and return ONLY a JSON object (no markdown, no explanation) with this structure:
+{
+  "header": { "title": "string", "id": "string or null", "status": "string or null" },
+  "meta": [ { "label": "string", "value": "string" } ],
+  "shipTo": ["line1", "line2", ...] or null,
+  "billTo": ["line1", "line2", ...] or null,
+  "lineItems": [ { "name": "string", "sub": "string or null", "qty": "string or null", "unit": "string or null", "total": "string or null" } ] or null,
+  "totals": [ { "label": "string", "value": "string" } ] or null,
+  "notes": ["string"] or null
+}
+Use the most appropriate fields for the XML content. If the XML is not an order/invoice, put the main title in header.title, key fields in meta, and any list data in lineItems. Always return valid JSON only.`,
+          messages: [{ role: "user", content: xml }]
+        })
+      });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error.message);
+      const text = data.content?.[0]?.text || "";
+      setRawOutput(text);
+      const cleaned = text.replace(/```json|```/g, "").trim();
+      setOutput(JSON.parse(cleaned));
+    } catch (e) {
+      setError("Error: " + e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const copy = () => {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = rawOutput;
+      ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+      document.body.appendChild(ta);
+      ta.focus(); ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (e) {
+      setError("Copy failed — please select and copy manually.");
+    }
+  };
+
+  const clear = () => { setXml(""); setOutput(null); setRawOutput(""); setError(""); };
+  const btnSm = { fontSize: 12, border: "none", cursor: "pointer", padding: "3px 10px", borderRadius: 5, fontWeight: 600 };
+
+  const OutputPanel = ({ fs }) => (
+    <div style={{ padding: fs ? "32px 10%" : 14, background: "#fff", minHeight: fs ? "100%" : 360, maxHeight: fs ? "none" : 520, overflowY: "auto", borderRadius: fs ? 0 : 8, border: fs ? "none" : "1.5px solid #ede9fe" }}>
+      {loading
+        ? <div style={{ color: "#aaa", fontSize: 14, paddingTop: 8 }}>Analyzing XML…</div>
+        : output
+          ? <FormattedOutput data={output} />
+          : <div style={{ color: "#bbb", fontSize: 14 }}>Your formatted output will appear here…</div>
+      }
+    </div>
+  );
+
+  return (
+    <div style={{ fontFamily: "sans-serif", padding: 20, maxWidth: 1000, margin: "0 auto", background: "#f8f7ff", minHeight: "100vh" }}>
+
+      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 20 }}>
+        <div style={{ background: "#6c47ff", color: "#fff", borderRadius: 8, width: 36, height: 36, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18 }}>🗂</div>
+        <div>
+          <div style={{ fontWeight: 700, fontSize: 18, color: "#1a1a1a" }}>XML Formatter</div>
+          <div style={{ fontSize: 13, color: "#888" }}>Paste XML · Get a structured, human-readable output</div>
+        </div>
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+
+        {/* Input */}
+        <div style={{ background: "#fff", borderRadius: 10, border: "1.5px solid #e5e0ff", padding: 16 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
+            <span style={{ fontWeight: 700, fontSize: 11, color: "#6c47ff", textTransform: "uppercase", letterSpacing: 1 }}>Raw XML</span>
+            <button onClick={() => setXml(SAMPLE_XML)} style={{ ...btnSm, color: "#6c47ff", background: "#f0ebff" }}>Load sample</button>
+          </div>
+          <textarea value={xml} onChange={e => setXml(e.target.value)} placeholder="Paste your XML here..."
+            style={{ width: "100%", height: 360, padding: 10, fontSize: 12, fontFamily: "monospace", border: "1.5px solid #ede9fe", borderRadius: 8, resize: "vertical", boxSizing: "border-box", outline: "none", background: "#fdfcff", lineHeight: 1.6 }} />
+          {error && <div style={{ color: "#e53e3e", fontSize: 13, marginTop: 6 }}>⚠️ {error}</div>}
+          <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+            <button onClick={format} disabled={loading} style={{ flex: 1, padding: "10px 0", background: loading ? "#a78bfa" : "#6c47ff", color: "#fff", border: "none", borderRadius: 8, fontWeight: 700, fontSize: 14, cursor: loading ? "not-allowed" : "pointer" }}>
+              {loading ? "Formatting…" : "Format XML →"}
+            </button>
+            <button onClick={clear} style={{ padding: "10px 14px", background: "#f0f0f0", color: "#555", border: "none", borderRadius: 8, fontWeight: 600, fontSize: 14, cursor: "pointer" }}>Clear</button>
+          </div>
+        </div>
+
+        {/* Output */}
+        <div style={{ background: "#fff", borderRadius: 10, border: "1.5px solid #e5e0ff", padding: 16 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+            <span style={{ fontWeight: 700, fontSize: 11, color: "#6c47ff", textTransform: "uppercase", letterSpacing: 1 }}>Output</span>
+            {output && (
+              <div style={{ display: "flex", gap: 6 }}>
+                <button onClick={copy} style={{ ...btnSm, color: copied ? "#38a169" : "#6c47ff", background: copied ? "#f0fff4" : "#f0ebff" }}>
+                  {copied ? "✓ Copied" : "📋 Copy"}
+                </button>
+                <button onClick={() => setFullscreen(true)} style={{ ...btnSm, color: "#374151", background: "#f3f4f6" }}>
+                  ⛶ Full Screen
+                </button>
+              </div>
+            )}
+          </div>
+          <OutputPanel fs={false} />
+        </div>
+      </div>
+
+      {/* Fullscreen */}
+      {fullscreen && (
+        <div style={{ position: "fixed", inset: 0, background: "#fff", zIndex: 200, display: "flex", flexDirection: "column" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 28px", borderBottom: "1.5px solid #ede9fe", background: "#fdfcff" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <div style={{ background: "#6c47ff", color: "#fff", borderRadius: 7, width: 30, height: 30, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 15 }}>🗂</div>
+              <span style={{ fontWeight: 700, fontSize: 15 }}>XML Formatted Output</span>
+            </div>
+            <div style={{ display: "flex", gap: 8 }}>
+              <button onClick={copy} style={{ ...btnSm, color: copied ? "#38a169" : "#6c47ff", background: copied ? "#f0fff4" : "#f0ebff", padding: "6px 14px" }}>
+                {copied ? "✓ Copied" : "📋 Copy"}
+              </button>
+              <button onClick={() => setFullscreen(false)} style={{ ...btnSm, color: "#fff", background: "#6c47ff", padding: "6px 14px" }}>✕ Close</button>
+            </div>
+          </div>
+          <div style={{ flex: 1, overflowY: "auto", padding: "32px 10%", background: "#fff" }}>
+            <FormattedOutput data={output} />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
